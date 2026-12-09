@@ -65,8 +65,9 @@ button { font-family: inherit; cursor: pointer; }
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(247, 246, 243, 0.94);
+  background: rgba(247, 246, 243, 0.95);
   backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
 }
 
@@ -76,6 +77,38 @@ button { font-family: inherit; cursor: pointer; }
   justify-content: space-between;
   gap: 16px;
   min-height: 68px;
+}
+
+.header-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.cta-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 15px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.cta-pill:hover {
+  background: var(--accent);
+  color: #FFFFFF;
+}
+
+.cta-pill-mobile {
+  display: none;
 }
 
 .brand-link {
@@ -2007,19 +2040,64 @@ button { font-family: inherit; cursor: pointer; }
   .sprint-day-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (max-width: 780px) {
+@media (max-width: 860px) {
+  .wrap {
+    padding: 0 16px;
+  }
   .header-inner {
     flex-direction: column;
-    align-items: flex-start;
-    padding: 12px 0;
-    gap: 10px;
+    align-items: stretch;
+    min-height: 0;
+    padding: 0;
+    gap: 0;
+  }
+  .header-top-row {
+    width: 100%;
+    min-height: 52px;
+    padding: 8px 0;
+  }
+  .brand-link {
+    gap: 8px;
+    min-width: 0;
+  }
+  .brand-mark {
+    height: 20px;
+  }
+  .brand-divider {
+    height: 15px;
+  }
+  .brand-sub {
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+  }
+  .cta-pill-mobile {
+    display: inline-flex;
+    padding: 6px 12px;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .top-nav .cta-pill-desktop {
+    display: none;
   }
   .top-nav {
     width: 100%;
-    gap: 10px 14px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    justify-content: flex-start;
+    gap: 16px;
+    padding: 7px 0 9px;
+    border-top: 1px solid var(--border);
+  }
+  .top-nav::-webkit-scrollbar {
+    display: none;
   }
   .top-nav a, .top-nav button {
     font-size: 13px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 4px 0;
   }
 }
 
@@ -2406,11 +2484,14 @@ window.__UNFLUFF_LIBRARY_DIAGRAMS__ = {"ohana-architecture":{"caption":"The Ohan
     return `
       <header class="site-header">
         <div class="wrap header-inner">
-          <a href="#" class="brand-link" data-action="home">
-            <img src="assets/unfluff-wordmark-dark.png" alt="UNFLUFF" class="brand-mark" />
-            <span class="brand-divider" aria-hidden="true"></span>
-            <span class="brand-sub">Library</span>
-          </a>
+          <div class="header-top-row">
+            <a href="#" class="brand-link" data-action="home">
+              <img src="assets/unfluff-wordmark-dark.png" alt="UNFLUFF" class="brand-mark" />
+              <span class="brand-divider" aria-hidden="true"></span>
+              <span class="brand-sub">Library</span>
+            </a>
+            <a href="${esc(META.links.unfluff)}" target="_blank" rel="noopener" class="cta-pill cta-pill-mobile">unfluff.org</a>
+          </div>
           <nav class="top-nav" aria-label="Library navigation">
             <button type="button" class="${state.view === "catalog" && state.pillar === "all" ? "active-link" : ""}" data-action="home">Catalog</button>
             ${META.pillars
@@ -2424,7 +2505,7 @@ window.__UNFLUFF_LIBRARY_DIAGRAMS__ = {"ohana-architecture":{"caption":"The Ohan
               )
               .join("")}
             <a href="${esc(META.links.blog)}" target="_blank" rel="noopener">Blog</a>
-            <a href="${esc(META.links.unfluff)}" target="_blank" rel="noopener" class="cta-pill">unfluff.org</a>
+            <a href="${esc(META.links.unfluff)}" target="_blank" rel="noopener" class="cta-pill cta-pill-desktop">unfluff.org</a>
           </nav>
         </div>
       </header>
