@@ -779,6 +779,45 @@ button { font-family: inherit; cursor: pointer; }
   padding: 18px;
 }
 
+.toc-details {
+  margin: 0;
+}
+
+.toc-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.toc-summary::-webkit-details-marker {
+  display: none;
+}
+
+.toc-summary-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.toc-chevron {
+  display: none;
+  font-size: 13px;
+  color: var(--ink-muted);
+  transition: transform 0.16s ease;
+}
+
+.toc-details[open] .toc-chevron {
+  transform: rotate(180deg);
+}
+
+.toc-body {
+  margin-top: 10px;
+}
+
 .toc-label {
   font-family: var(--font-mono);
   font-size: 10.5px;
@@ -2035,8 +2074,12 @@ button { font-family: inherit; cursor: pointer; }
 
 @media (max-width: 960px) {
   .shelves-grid { grid-template-columns: 1fr; }
-  .reader-layout { grid-template-columns: 1fr; }
-  .reader-toc { position: static; }
+  .reader-layout { grid-template-columns: 1fr; gap: 18px; }
+  .reader-toc { position: static; padding: 14px 16px; }
+  .toc-summary-main { flex-direction: row; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .toc-summary .toc-label { margin: 0; }
+  .toc-chevron { display: inline-flex; }
+  .toc-body { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
   .sprint-day-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -2048,23 +2091,23 @@ button { font-family: inherit; cursor: pointer; }
     flex-direction: column;
     align-items: stretch;
     min-height: 0;
-    padding: 0;
+    padding: 0 16px;
     gap: 0;
   }
   .header-top-row {
     width: 100%;
     min-height: 52px;
-    padding: 8px 0;
+    padding: 10px 0 8px;
   }
   .brand-link {
     gap: 8px;
     min-width: 0;
   }
   .brand-mark {
-    height: 20px;
+    height: 19px;
   }
   .brand-divider {
-    height: 15px;
+    height: 14px;
   }
   .brand-sub {
     font-size: 10.5px;
@@ -2087,7 +2130,7 @@ button { font-family: inherit; cursor: pointer; }
     scrollbar-width: none;
     justify-content: flex-start;
     gap: 16px;
-    padding: 7px 0 9px;
+    padding: 8px 0 10px;
     border-top: 1px solid var(--border);
   }
   .top-nav::-webkit-scrollbar {
@@ -2098,6 +2141,20 @@ button { font-family: inherit; cursor: pointer; }
     white-space: nowrap;
     flex-shrink: 0;
     padding: 4px 0;
+  }
+}
+
+@media (max-width: 430px) {
+  .brand-mark {
+    height: 17px;
+  }
+  .brand-sub {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+  }
+  .cta-pill-mobile {
+    padding: 5px 11px;
+    font-size: 11.5px;
   }
 }
 
@@ -3154,7 +3211,7 @@ window.__UNFLUFF_LIBRARY_DIAGRAMS__ = {"ohana-architecture":{"caption":"The Ohan
       <main class="wrap reader-shell reader-topic-accent" style="${topicStyleVars(pObj)}">
         <div class="reader-topbar">
           <div class="reader-actions">
-            <button type="button" class="back-btn" data-action="back-catalog"><- Back to Catalog</button>
+            <button type="button" class="back-btn" data-action="back-catalog">← Back to Catalog</button>
             ${
               entry.parentId && getEntry(entry.parentId)
                 ? `<button type="button" class="action-btn" data-open-item="${esc(entry.parentId)}">Up to ${esc(getEntry(entry.parentId).title)}</button>`
@@ -3175,34 +3232,41 @@ window.__UNFLUFF_LIBRARY_DIAGRAMS__ = {"ohana-architecture":{"caption":"The Ohan
 
         <div class="reader-layout">
           <aside class="reader-toc" aria-label="On this page">
-            <div style="margin-bottom:14px;">
-              <span class="topic-pill-inline">${pObj.iconSvg}<span>${esc(pObj.shortName)}</span></span>
-            </div>
-            <p class="toc-label">On this page</p>
-            <ul class="toc-list">
-              ${tocItems.map((t) => `<li><a href="#${esc(t.id)}">${esc(t.label)}</a></li>`).join("")}
-            </ul>
+            <details class="toc-details"${window.innerWidth > 960 ? " open" : ""}>
+              <summary class="toc-summary">
+                <div class="toc-summary-main">
+                  <span class="topic-pill-inline">${pObj.iconSvg}<span>${esc(pObj.shortName)}</span></span>
+                  <span class="toc-label">On this page (${tocItems.length})</span>
+                </div>
+                <span class="toc-chevron" aria-hidden="true">▾</span>
+              </summary>
+              <div class="toc-body">
+                <ul class="toc-list">
+                  ${tocItems.map((t) => `<li><a href="#${esc(t.id)}">${esc(t.label)}</a></li>`).join("")}
+                </ul>
 
-            ${
-              siblings.length > 0
-                ? `
-              <p class="toc-label" style="margin-top:18px;">${esc(entry.parentGroupLabel || "Chapters")}</p>
-              <ul class="toc-siblings">
-                ${siblings
-                  .map(
-                    (s, i) => `
-                  <li>
-                    <button type="button" class="${s.id === entry.id ? "is-current" : ""}" data-open-item="${esc(s.id)}">
-                      ${i + 1}. ${esc(s.title)}
-                    </button>
-                  </li>
+                ${
+                  siblings.length > 0
+                    ? `
+                  <p class="toc-label" style="margin-top:18px;">${esc(entry.parentGroupLabel || "Chapters")}</p>
+                  <ul class="toc-siblings">
+                    ${siblings
+                      .map(
+                        (s, i) => `
+                      <li>
+                        <button type="button" class="${s.id === entry.id ? "is-current" : ""}" data-open-item="${esc(s.id)}">
+                          ${i + 1}. ${esc(s.title)}
+                        </button>
+                      </li>
+                    `
+                      )
+                      .join("")}
+                  </ul>
                 `
-                  )
-                  .join("")}
-              </ul>
-            `
-                : ""
-            }
+                    : ""
+                }
+              </div>
+            </details>
 
             <p class="toc-label" style="margin-top:18px;">Click any hashtag</p>
             <div class="card-tags">
