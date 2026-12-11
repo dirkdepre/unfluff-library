@@ -2897,7 +2897,67 @@ button { font-family: inherit; cursor: pointer; }
   color: #FFFFFF;
 }
 
+/* Calm Front Desk Situational Picks & Catalog Pagination */
+.situational-section {
+  padding: 24px 0 36px;
+}
+
+.situational-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.situational-card {
+  appearance: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 20px 20px 18px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.situational-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: 0 8px 20px rgba(25, 24, 22, 0.05);
+}
+
+.situational-q {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  line-height: 1.38;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.situational-a {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-dark);
+}
+
+.front-desk-catalog-cta {
+  display: flex;
+  justify-content: center;
+  margin-top: 26px;
+}
+
+.catalog-load-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin: 0 0 48px;
+}
+
 @media (max-width: 960px) {
+  .situational-grid { grid-template-columns: 1fr; }
   .format-hub-grid { grid-template-columns: 1fr; }
   .collection-banner { grid-template-columns: 1fr; padding: 22px; }
   .collection-banner-art { width: 100%; max-width: 340px; }
@@ -3122,17 +3182,19 @@ window.__UNFLUFF_LIBRARY_DIAGRAMS__ = {"ohana-architecture":{"caption":"The Ohan
   }
 
   const state = {
-    view: "catalog", // "catalog" | "journeys" | "journey" | "series-list" | "series" | "labs" | "reader"
+    view: "start", // "start" | "catalog" | "journeys" | "journey" | "series-list" | "series" | "labs" | "reader"
     activeItemId: null,
     activeJourneyId: null,
     activeSeriesId: null,
-    returnView: "catalog",
+    returnView: "start",
     pillar: "all",
     layer: "all", // "all" | "journey" | "series" | "lab"
     tags: [],
     tagMode: "ALL",
     query: "",
     tagsExpanded: false,
+    hashtagPanelOpen: false,
+    catalogLimit: 12,
     readerLang: "en",
     activeCompassIdx: 0,
     activeSprintDayIdx: 0,
@@ -3359,9 +3421,13 @@ window.__UNFLUFF_LIBRARY_DIAGRAMS__ = {"ohana-architecture":{"caption":"The Ohan
       state.view = "series-list";
     } else if (viewParam === "labs") {
       state.view = "labs";
-    } else {
+    } else if (viewParam === "catalog" || pillar || layer || tag || q) {
       state.view = "catalog";
+      if (tag) state.hashtagPanelOpen = true;
+    } else {
+      state.view = "start";
     }
+    state.catalogLimit = 12;
   }
 
   function syncUrl(replace) {
@@ -3382,11 +3448,14 @@ window.__UNFLUFF_LIBRARY_DIAGRAMS__ = {"ohana-architecture":{"caption":"The Ohan
       if (state.pillar !== "all") params.set("pillar", state.pillar);
       if (state.tags.length > 0) params.set("tag", state.tags.join(","));
       if (state.query.trim()) params.set("q", state.query.trim());
-    } else {
+    } else if (state.view === "catalog") {
+      params.set("view", "catalog");
       if (state.pillar !== "all") params.set("pillar", state.pillar);
       if (state.layer !== "all") params.set("format", state.layer);
       if (state.tags.length > 0) params.set("tag", state.tags.join(","));
       if (state.query.trim()) params.set("q", state.query.trim());
+    } else if (state.view === "start" && state.query.trim()) {
+      params.set("q", state.query.trim());
     }
     const qs = params.toString();
     const nextUrl = window.location.pathname + (qs ? "?" + qs : "");
@@ -3459,6 +3528,8 @@ window.__UNFLUFF_LIBRARY_DIAGRAMS__ = {"ohana-architecture":{"caption":"The Ohan
     state.layer = "all";
     state.tags = [];
     state.query = "";
+    state.catalogLimit = 12;
+    state.hashtagPanelOpen = false;
     state.view = viewName;
     syncUrl(false);
     renderFull();
@@ -3484,6 +3555,14 @@ window.__UNFLUFF_LIBRARY_DIAGRAMS__ = {"ohana-architecture":{"caption":"The Ohan
     }
     if (state.returnView === "labs") {
       state.view = "labs";
+      state.activeItemId = null;
+      syncUrl(false);
+      renderFull();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    if (state.returnView === "start") {
+      state.view = "start";
       state.activeItemId = null;
       syncUrl(false);
       renderFull();
@@ -3535,6 +3614,7 @@ window.__UNFLUFF_LIBRARY_DIAGRAMS__ = {"ohana-architecture":{"caption":"The Ohan
   }
 
   function renderHeader() {
+    const isStart = state.view === "start";
     const isJourneys = state.view === "journeys" || state.view === "journey";
     const isSeries = state.view === "series-list" || state.view === "series";
     const isLabs = state.view === "labs";
@@ -3552,6 +3632,7 @@ window.__UNFLUFF_LIBRARY_DIAGRAMS__ = {"ohana-architecture":{"caption":"The Ohan
             <a href="${esc(META.links.unfluff)}" target="_blank" rel="noopener" class="cta-pill cta-pill-mobile">unfluff.org</a>
           </div>
           <nav class="top-nav" aria-label="Library navigation">
+            <button type="button" class="${isStart ? "active-link" : ""}" data-nav-view="start">Start</button>
             <button type="button" class="${isJourneys ? "active-link" : ""}" data-nav-view="journeys">Journeys</button>
             <button type="button" class="${isSeries ? "active-link" : ""}" data-nav-view="series-list">Series</button>
             <button type="button" class="${isLabs ? "active-link" : ""}" data-nav-view="labs">Labs</button>
@@ -3614,9 +3695,11 @@ window.__UNFLUFF_LIBRARY_DIAGRAMS__ = {"ohana-architecture":{"caption":"The Ohan
   }
 
   function renderControlsHtml() {
+    if (state.view === "start") return "";
     const filtering = hasActiveFilters();
     const isLabs = state.view === "labs";
     const poolCount = isLabs ? countLayer("lab") : ENTRIES.length;
+    const showHashtags = state.hashtagPanelOpen || state.tags.length > 0;
     return `
       <div class="filter-row">
         <div class="pillar-tabs" role="tablist" aria-label="Filter by topic">
@@ -3651,19 +3734,27 @@ window.__UNFLUFF_LIBRARY_DIAGRAMS__ = {"ohana-architecture":{"caption":"The Ohan
 
       <div class="hashtag-drawer">
         <div class="hashtag-bar-head">
-          <span class="hashtag-bar-title">Cross-theme #hashtags</span>
+          <button type="button" class="mode-toggle" data-action="toggle-hashtag-panel">
+            ${showHashtags ? "Hide #hashtags" : "Filter by #hashtag (24)"}${state.tags.length ? ` · ${state.tags.length} active` : ""}
+          </button>
           <div class="hashtag-bar-actions">
             ${
-              state.tags.length > 1
+              showHashtags && state.tags.length > 1
                 ? `<button type="button" class="mode-toggle" data-action="toggle-tag-mode">Mode: Match ${esc(state.tagMode)} tags</button>`
                 : ""
             }
-            <button type="button" class="mode-toggle" data-action="toggle-tags-drawer">${state.tagsExpanded ? "Compact tags" : "All 24 #hashtags"}</button>
+            ${
+              showHashtags
+                ? `<button type="button" class="mode-toggle" data-action="toggle-tags-drawer">${state.tagsExpanded ? "Top 12 tags" : "All 24 #hashtags"}</button>`
+                : ""
+            }
             ${filtering ? `<button type="button" class="text-btn" data-action="clear-filters">Reset filters</button>` : ""}
           </div>
         </div>
         ${
-          state.tagsExpanded
+          !showHashtags
+            ? ""
+            : state.tagsExpanded
             ? `
           <div class="tag-groups">
             ${META.hashtagGroups
@@ -3792,17 +3883,55 @@ window.__UNFLUFF_LIBRARY_DIAGRAMS__ = {"ohana-architecture":{"caption":"The Ohan
     `;
   }
 
+  function renderFrontDeskExtrasHtml() {
+    if (state.view !== "start" || state.query.trim()) return "";
+    return `
+      <section class="situational-section" aria-label="Where do you want to start">
+        <div class="section-head">
+          <div>
+            <h2>Where do you want to start today?</h2>
+            <p>Pick a recognizable situation instead of scrolling through 66 pieces at once.</p>
+          </div>
+        </div>
+        <div class="situational-grid">
+          <button type="button" class="situational-card" data-open-series="agile-suggestions-s1">
+            <span class="situational-q">“Our team does Agile theatre without real flow.”</span>
+            <span class="situational-a">Start with Agile Suggestions: Season 1 (6 episodes) →</span>
+          </button>
+          <button type="button" class="situational-card" data-open-journey="ohana-journey">
+            <span class="situational-q">“We want a culture of ownership, trust, and autonomy.”</span>
+            <span class="situational-a">Walk the OHANA Cultural Evolution Journey →</span>
+          </button>
+          <button type="button" class="situational-card" data-open-journey="forge-journey">
+            <span class="situational-q">“We need to frame a complex problem or decision with AI.”</span>
+            <span class="situational-a">Explore the FORGE Discovery &amp; Decision Journey →</span>
+          </button>
+        </div>
+        <div class="front-desk-catalog-cta">
+          <button type="button" class="back-btn" data-nav-view="catalog">Browse the full Catalog (${ENTRIES.length} cards) →</button>
+        </div>
+      </section>
+    `;
+  }
+
   function renderResultsHtml() {
+    const q = state.query.trim();
+    if (state.view === "start" && !q) {
+      return renderFrontDeskExtrasHtml();
+    }
+
     const filtered = ENTRIES.filter(matchesFilters);
     const filtering = hasActiveFilters();
-    const q = state.query.trim();
     const poolTotal = state.view === "labs" ? countLayer("lab") : ENTRIES.length;
     const noun = state.view === "labs" ? "lab pieces" : "cards";
+    const paginate = !q && state.view === "catalog" && filtered.length > state.catalogLimit;
+    const visible = paginate ? filtered.slice(0, state.catalogLimit) : filtered;
+    const remaining = filtered.length - visible.length;
 
     const activeBarHtml = `
       <div class="active-bar">
         <div class="active-count">
-          Showing <strong>${filtered.length}</strong> of ${poolTotal} ${noun}${
+          Showing <strong>${visible.length}</strong>${paginate ? ` of ${filtered.length}` : ""} (${poolTotal} total ${noun})${
             state.tags.length > 0 ? " tagged " + state.tags.map((t) => "#" + t).join(state.tagMode === "ALL" ? " + " : " or ") : ""
           }${q ? ' matching "' + esc(q) + '"' : ""}
         </div>
@@ -3815,8 +3944,8 @@ window.__UNFLUFF_LIBRARY_DIAGRAMS__ = {"ohana-architecture":{"caption":"The Ohan
     `;
 
     const gridHtml =
-      filtered.length > 0
-        ? `<div class="catalog-grid">${filtered.map((entry) => renderEntryCard(entry, q)).join("")}</div>`
+      visible.length > 0
+        ? `<div class="catalog-grid">${visible.map((entry) => renderEntryCard(entry, q)).join("")}</div>`
         : `
           <div class="empty-state">
             <h3>No cards match this exact filter combination.</h3>
@@ -3825,7 +3954,17 @@ window.__UNFLUFF_LIBRARY_DIAGRAMS__ = {"ohana-architecture":{"caption":"The Ohan
           </div>
         `;
 
-    return activeBarHtml + gridHtml;
+    const loadMoreHtml =
+      remaining > 0
+        ? `
+          <div class="catalog-load-more">
+            <button type="button" class="back-btn" data-action="load-more-cards">Show ${Math.min(12, remaining)} more (${remaining} remaining)</button>
+            <button type="button" class="text-btn" data-action="show-all-cards">Show all ${filtered.length}</button>
+          </div>
+        `
+        : "";
+
+    return activeBarHtml + gridHtml + loadMoreHtml;
   }
 
   function updateCatalogDynamicRegions() {
@@ -3839,7 +3978,10 @@ window.__UNFLUFF_LIBRARY_DIAGRAMS__ = {"ohana-architecture":{"caption":"The Ohan
     if (shelvesEl) shelvesEl.innerHTML = renderShelvesHtml();
 
     const controlsEl = document.getElementById("catalog-controls");
-    if (controlsEl) controlsEl.innerHTML = renderControlsHtml();
+    if (controlsEl) {
+      controlsEl.innerHTML = renderControlsHtml();
+      controlsEl.style.display = state.view === "start" ? "none" : "";
+    }
 
     const resultsEl = document.getElementById("results-region");
     if (resultsEl) resultsEl.innerHTML = renderResultsHtml();
@@ -3898,7 +4040,7 @@ window.__UNFLUFF_LIBRARY_DIAGRAMS__ = {"ohana-architecture":{"caption":"The Ohan
 
         <div id="shelves-region">${renderShelvesHtml()}</div>
 
-        <section id="catalog-controls" class="controls-panel" aria-label="Library filters">${renderControlsHtml()}</section>
+        <section id="catalog-controls" class="controls-panel" aria-label="Library filters" ${state.view === "start" ? 'style="display:none"' : ""}>${renderControlsHtml()}</section>
 
         <div id="results-region">${renderResultsHtml()}</div>
 
@@ -4901,7 +5043,7 @@ window.__UNFLUFF_LIBRARY_DIAGRAMS__ = {"ohana-architecture":{"caption":"The Ohan
     }
     if (
       ev.key === "/" &&
-      (state.view === "catalog" || state.view === "labs") &&
+      (state.view === "start" || state.view === "catalog" || state.view === "labs") &&
       document.activeElement &&
       document.activeElement.tagName !== "INPUT"
     ) {
@@ -4978,9 +5120,18 @@ window.__UNFLUFF_LIBRARY_DIAGRAMS__ = {"ohana-architecture":{"caption":"The Ohan
     const action = target.dataset.action;
     if (action === "home") {
       ev.preventDefault();
-      openTopView("catalog");
+      openTopView("start");
     } else if (action === "back-catalog") {
       backToCatalog();
+    } else if (action === "toggle-hashtag-panel") {
+      state.hashtagPanelOpen = !state.hashtagPanelOpen;
+      updateCatalogDynamicRegions();
+    } else if (action === "load-more-cards") {
+      state.catalogLimit += 12;
+      updateCatalogDynamicRegions();
+    } else if (action === "show-all-cards") {
+      state.catalogLimit = ENTRIES.length;
+      updateCatalogDynamicRegions();
     } else if (action === "clear-filters") {
       clearFilters();
     } else if (action === "clear-query") {
